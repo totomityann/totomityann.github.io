@@ -25,6 +25,7 @@
     const floorCapacity = capacity * 2.5;
     const step = 230;
     const maxTravel = 260;
+    const hangingLengthPerUnit = .16;
     const fullRadius = 79;
     const coreRadius = 28;
     const centerY = 165;
@@ -36,6 +37,8 @@
     let remaining = capacity;
     let gesture = null;
     let storedPaper = 0;
+    let hangingLength = 0;
+    let floorReached = false;
     let celebration = null;
     let floorWidth = 1;
     let floorHeight = 1;
@@ -48,13 +51,13 @@
         return Math.sqrt(coreRadius ** 2 + (fullRadius ** 2 - coreRadius ** 2) * remaining / capacity);
     }
 
-    function paperGeometry(extension) {
+    function paperGeometry() {
         const r = radius();
         return {
             x: backX - r * .32,
             y: centerY + r * .32,
-            length: 113 + extension,
-            curl: 6 + extension * .12
+            length: 113,
+            curl: 6
         };
     }
 
@@ -169,25 +172,40 @@
 
     function pileTop(x, progress) {
         const edge = Math.min(1, Math.abs(x / floorWidth - .48) * 2);
-        const spread = .55 * edge ** 1.55;
-        const depth = Math.max(0, (progress - spread) / (1 - spread)) ** .85;
+        const depth = progress * (1 - .37 * edge ** 1.7 * (1 - progress));
         return floorHeight * (1 - depth);
     }
 
-    function drawFeed(paper, progress) {
-        const scale = sceneBounds.width / width;
+    function feedGeometry(paper, progress) {
+        const scale = Math.max(.01, sceneBounds.width / width);
         const x = sceneBounds.left + (paper.x + paper.curl) * scale;
-        const y = sceneBounds.top + (paper.y + paper.length - 5) * scale;
+        const tip = sceneBounds.top + (paper.y + paper.length) * scale;
         const span = paperWidth * scale;
-        const bottom = pileTop(x + span * .5, progress) + 20;
-        if (bottom < y) return;
+        const surface = pileTop(x + span * .5, progress);
+        const bottom = floorReached
+            ? Math.min(floorHeight, surface + 16)
+            : Math.min(surface, tip + hangingLength * scale);
+        return { x, tip, span, surface, bottom, scale };
+    }
+
+    function drawFeed({ x, tip, span, bottom, scale }) {
+        if ((!hangingLength && !floorReached) || bottom <= tip) return;
+        const y = tip - 4 * scale;
+        const rise = bottom - y;
+        const bend = Math.min(1, rise / 160);
+        const leftEdge = x - span * .17 * bend;
+        const rightEdge = x + span * (1 - .07 * bend);
 
         floorCtx.beginPath();
         floorCtx.moveTo(x, y);
         floorCtx.lineTo(x + span, y);
-        floorCtx.bezierCurveTo(x + span + 7, y + 22, x + span + 21, bottom - 35, x + span * .93, bottom);
-        floorCtx.lineTo(x - span * .17, bottom);
-        floorCtx.bezierCurveTo(x + 3, bottom - 34, x + 10, y + 24, x, y);
+        floorCtx.bezierCurveTo(x + span + 7 * bend, y + rise * .32, rightEdge + 18 * bend, bottom - rise * .23, rightEdge, bottom);
+        for (let edge = rightEdge - 5 * scale; edge > leftEdge; edge -= 5 * scale) {
+            const tooth = Math.round((rightEdge - edge) / (5 * scale)) % 2;
+            floorCtx.lineTo(edge, bottom + tooth * 1.25 * scale);
+        }
+        floorCtx.lineTo(leftEdge, bottom);
+        floorCtx.bezierCurveTo(leftEdge + 14 * bend, bottom - rise * .25, x + 10 * bend, y + rise * .32, x, y);
         floorCtx.closePath();
         floorCtx.fillStyle = gradient(x, y, x + span * .75, bottom, [
             [0, "#efebe6"], [.28, "#faf8f5"], [.73, "#f7f3ef"], [1, "#d5ccc5"]
@@ -203,7 +221,7 @@
         const spacing = Math.max(12, 43 * scale);
         for (let seam = y + (capacity - remaining) * scale % spacing; seam < bottom; seam += spacing) {
             floorCtx.beginPath();
-            floorCtx.moveTo(x - 30, seam);
+            floorCtx.moveTo(leftEdge - 6, seam);
             floorCtx.quadraticCurveTo(x + span * .5, seam + 6, x + span + 30, seam);
             floorCtx.stroke();
         }
@@ -310,31 +328,30 @@
         floorCtx.globalAlpha = 1;
     }
 
-    function renderFloor(paper, now) {
+    function renderFloor(feed, progress, now) {
         floorCtx.clearRect(0, 0, floorWidth, floorHeight);
-        if (!storedPaper) return;
-        const progress = storedPaper / floorCapacity;
-        if ((remaining && remaining < capacity) || (gesture && gesture.furthest > 0)) {
-            drawFeed(paper, progress);
-        }
-        drawPile(progress);
+        if (remaining || gesture) drawFeed(feed);
+        if (storedPaper) drawPile(progress);
         drawConfetti(now);
     }
 
     function render(now = performance.now()) {
         ctx.clearRect(0, 0, width, height);
         const r = radius();
-        const paper = paperGeometry(gesture?.extension ?? 0);
+        const paper = paperGeometry();
+        const progress = storedPaper / floorCapacity;
+        const feed = feedGeometry(paper, progress);
         drawCylinder(r);
         if (remaining || gesture) drawPaper(paper, capacity - remaining);
         drawFace(r);
-        renderFloor(paper, now);
+        renderFloor(feed, progress, now);
         if (!gesture) {
             // Keep the native button aligned to the visible paper at any display size.
             pull.style.setProperty("--grip-left", `${(paper.x - 5) / width * 100}%`);
             pull.style.setProperty("--grip-top", `${(paper.y + 12) / height * 100}%`);
             pull.style.setProperty("--grip-width", `${(paperWidth + 17) / width * 100}%`);
-            pull.style.setProperty("--grip-height", `${(paper.length - 4) / height * 100}%`);
+            const exposedLength = Math.max(0, (feed.bottom - feed.tip) / feed.scale);
+            pull.style.setProperty("--grip-height", `${(paper.length - 4 + exposedLength) / height * 100}%`);
         }
 
         if (celebration !== null && !frame) {
@@ -366,9 +383,18 @@
         guide.hidden = true;
         remaining -= used;
         angle += used / radius();
-        if (storedPaper === floorCapacity) return;
+        let deposited = used;
+        if (!floorReached) {
+            const { surface, tip, scale } = feedGeometry(paperGeometry(), storedPaper / floorCapacity);
+            const unitsToFloor = Math.max(0, (surface - tip) / scale - hangingLength) / hangingLengthPerUnit;
+            const hangingUnits = Math.min(used, unitsToFloor);
+            hangingLength += hangingUnits * hangingLengthPerUnit;
+            floorReached = used >= unitsToFloor;
+            deposited -= hangingUnits;
+        }
+        if (!deposited || storedPaper === floorCapacity) return;
 
-        storedPaper = Math.min(floorCapacity, storedPaper + used);
+        storedPaper = Math.min(floorCapacity, storedPaper + deposited);
         coverage.hidden = false;
         const percentage = `${Math.floor(storedPaper / floorCapacity * 100)}%`;
         if (coverage.textContent !== percentage) coverage.textContent = percentage;
@@ -405,7 +431,6 @@
             startY: event.clientY,
             scale: height / bounds.height,
             furthest: 0,
-            extension: 0,
             startX: event.clientX,
             moved: false
         };
@@ -421,7 +446,6 @@
         const distance = Math.min(maxTravel, Math.max(0, travel - 5));
         spend(Math.max(0, distance - gesture.furthest) * 1.45);
         gesture.furthest = Math.max(distance, gesture.furthest);
-        gesture.extension = Math.min(105, distance);
         render();
     }
 
@@ -451,6 +475,8 @@
 
     refill.addEventListener("click", () => {
         remaining = capacity;
+        hangingLength = 0;
+        floorReached = false;
         angle = 0;
         refill.hidden = true;
         guide.hidden = false;
