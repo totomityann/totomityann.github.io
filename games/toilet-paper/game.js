@@ -44,7 +44,6 @@
     let floorHeight = 1;
     let stageBounds;
     let frame = 0;
-    let angle = 0;
 
     function radius() {
         // The amount of paper is proportional to the cross-sectional area of the roll.
@@ -109,10 +108,6 @@
             for (let ring = r - 2.8; ring > coreRadius + 1; ring -= 2.65) {
                 ellipse(frontX, centerY, ring * rollAspect, ring, null, "#93857c2c");
             }
-            ctx.beginPath();
-            ctx.ellipse(frontX, centerY, r * .428, r * .985, 0, angle - .32, angle + .32);
-            ctx.strokeStyle = "#fffefd";
-            ctx.stroke();
         }
 
         const cardboard = gradient(frontX - 12, centerY - 26, frontX + 12, centerY + 24, [
@@ -362,7 +357,6 @@
         if (!used) return;
         guide.hidden = true;
         remaining -= used;
-        angle += used / radius();
         let deposited = used;
         if (!floorReached) {
             const { surface, tip, scale } = paperGeometry(radius(), storedPaper / floorCapacity);
@@ -457,7 +451,6 @@
         remaining = capacity;
         hangingLength = 0;
         floorReached = false;
-        angle = 0;
         refill.hidden = true;
         guide.hidden = false;
         pull.hidden = false;
