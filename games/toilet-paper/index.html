@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#efeeed">
     <title>トイレットペーパーを引く｜どうでもよいゲーム</title>
-    <link rel="stylesheet" href="game.css?v=2">
-    <script src="game.js?v=2" defer></script>
+    <link rel="stylesheet" href="game.css?v=3">
+    <script src="game.js?v=3" defer></script>
 </head>
 <body>
+    <canvas id="floor" aria-hidden="true"></canvas>
     <nav aria-label="サイト内">
         <a class="home-button" href="../../#games">ホームに戻る</a>
     </nav>
@@ -18,11 +19,7 @@
             <div class="stage">
                 <canvas id="scene" width="480" height="454" aria-hidden="true"></canvas>
                 <button id="pull" type="button" aria-label="トイレットペーパーを引く" aria-describedby="hint" hidden></button>
-                <div id="pull-guide" aria-hidden="true" hidden>
-                    <span class="pull-label" lang="en">PULL</span>
-                    <span class="pull-arrow"></span>
-                    <canvas id="guide-hand" width="232" height="220"></canvas>
-                </div>
+                <span id="pull-guide" lang="en" aria-hidden="true" hidden>PULL</span>
             </div>
             <div class="controls">
                 <button id="refill" type="button" hidden>新しいロールに替える</button>
@@ -32,5 +29,10 @@
             <noscript>遊ぶには JavaScript を有効にしてください。</noscript>
         </div>
     </main>
+    <footer class="floor-controls">
+        <output id="coverage" aria-label="床を覆った割合" aria-live="off" hidden>0%</output>
+        <button id="reset-floor" type="button" hidden>背景をリセット</button>
+        <p id="floor-announcement" class="visually-hidden" aria-live="polite"></p>
+    </footer>
 </body>
 </html>

@@ -4,12 +4,16 @@
     const canvas = document.querySelector("#scene");
     const pull = document.querySelector("#pull");
     const guide = document.querySelector("#pull-guide");
-    const guideHand = document.querySelector("#guide-hand");
+    const floor = document.querySelector("#floor");
+    const coverage = document.querySelector("#coverage");
+    const resetFloor = document.querySelector("#reset-floor");
+    const floorAnnouncement = document.querySelector("#floor-announcement");
     const refill = document.querySelector("#refill");
     const hint = document.querySelector("#hint");
     const announcement = document.querySelector("#announcement");
     const ctx = canvas.getContext("2d");
-    if (!ctx) {
+    const floorCtx = floor.getContext("2d");
+    if (!ctx || !floorCtx) {
         hint.textContent = "このブラウザーではゲームを表示できません。";
         hint.classList.remove("visually-hidden");
         return;
@@ -17,8 +21,10 @@
 
     const width = 480;
     const height = 454;
-    const capacity = 3600;
-    const step = 105;
+    const capacity = 13000;
+    const floorCapacity = capacity * 2.5;
+    const step = 230;
+    const maxTravel = 260;
     const fullRadius = 79;
     const coreRadius = 28;
     const centerY = 165;
@@ -29,7 +35,11 @@
 
     let remaining = capacity;
     let gesture = null;
-    let tear = null;
+    let storedPaper = 0;
+    let celebration = null;
+    let floorWidth = 1;
+    let floorHeight = 1;
+    let sceneBounds;
     let frame = 0;
     let angle = 0;
 
@@ -157,83 +167,158 @@
         ctx.restore();
     }
 
-    function drawGuideHand() {
-        const ctx = guideHand.getContext("2d");
-        if (!ctx) return;
-        ctx.setTransform(2, 0, 0, 2, 20, 22);
-        ctx.shadowColor = "#382f3833";
-        ctx.shadowBlur = 9;
-        ctx.shadowOffsetY = 4;
-
-        // The curled index finger sits over the edge while the other fingers follow below it.
-        ctx.beginPath();
-        ctx.moveTo(75, 96);
-        ctx.lineTo(59, 74);
-        ctx.bezierCurveTo(45, 70, 35, 58, 29, 45);
-        ctx.lineTo(15, 27);
-        ctx.bezierCurveTo(10, 20, 12, 16, 18, 17);
-        ctx.lineTo(31, 25);
-        ctx.bezierCurveTo(30, 14, 24, 8, 17, 6);
-        ctx.lineTo(2, 4);
-        ctx.bezierCurveTo(-9, 3, -8, -6, 1, -8);
-        ctx.bezierCurveTo(11, -10, 23, -7, 30, -3);
-        ctx.bezierCurveTo(35, 0, 39, 7, 43, 13);
-        ctx.bezierCurveTo(48, 8, 54, 14, 57, 21);
-        ctx.bezierCurveTo(62, 20, 66, 25, 67, 30);
-        ctx.bezierCurveTo(73, 31, 75, 38, 76, 45);
-        ctx.lineTo(80, 65);
-        ctx.lineTo(97, 82);
-        ctx.closePath();
-        ctx.fillStyle = gradient(0, -12, 72, 82, [
-            [0, "#fffdfb"], [.64, "#eee9e5"], [1, "#d6cfcb"]
-        ], ctx);
-        ctx.fill();
-        ctx.shadowColor = "transparent";
-        ctx.strokeStyle = "#8b807c";
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(32, 26);
-        ctx.quadraticCurveTo(38, 30, 43, 41);
-        ctx.moveTo(43, 13);
-        ctx.lineTo(47, 23);
-        ctx.moveTo(57, 21);
-        ctx.lineTo(60, 29);
-        ctx.moveTo(66, 30);
-        ctx.lineTo(68, 36);
-        ctx.moveTo(69, 91);
-        ctx.lineTo(93, 77);
-        ctx.strokeStyle = "#9b908b";
-        ctx.stroke();
+    function pileTop(x, progress) {
+        const edge = Math.min(1, Math.abs(x / floorWidth - .48) * 2);
+        const spread = .55 * edge ** 1.55;
+        const depth = Math.max(0, (progress - spread) / (1 - spread)) ** .85;
+        return floorHeight * (1 - depth);
     }
 
-    function drawTear(now) {
-        if (!tear) return;
-        const elapsed = (now - tear.start) / 360;
-        if (elapsed >= 1) {
-            tear = null;
+    function drawFeed(paper, progress) {
+        const scale = sceneBounds.width / width;
+        const x = sceneBounds.left + (paper.x + paper.curl) * scale;
+        const y = sceneBounds.top + (paper.y + paper.length - 5) * scale;
+        const span = paperWidth * scale;
+        const bottom = pileTop(x + span * .5, progress) + 20;
+        if (bottom < y) return;
+
+        floorCtx.beginPath();
+        floorCtx.moveTo(x, y);
+        floorCtx.lineTo(x + span, y);
+        floorCtx.bezierCurveTo(x + span + 7, y + 22, x + span + 21, bottom - 35, x + span * .93, bottom);
+        floorCtx.lineTo(x - span * .17, bottom);
+        floorCtx.bezierCurveTo(x + 3, bottom - 34, x + 10, y + 24, x, y);
+        floorCtx.closePath();
+        floorCtx.fillStyle = gradient(x, y, x + span * .75, bottom, [
+            [0, "#efebe6"], [.28, "#faf8f5"], [.73, "#f7f3ef"], [1, "#d5ccc5"]
+        ], floorCtx);
+        floorCtx.fill();
+        floorCtx.strokeStyle = "#b2a69d77";
+        floorCtx.lineWidth = .8;
+        floorCtx.stroke();
+
+        floorCtx.save();
+        floorCtx.clip();
+        floorCtx.setLineDash([2, 3]);
+        const spacing = Math.max(12, 43 * scale);
+        for (let seam = y + (capacity - remaining) * scale % spacing; seam < bottom; seam += spacing) {
+            floorCtx.beginPath();
+            floorCtx.moveTo(x - 30, seam);
+            floorCtx.quadraticCurveTo(x + span * .5, seam + 6, x + span + 30, seam);
+            floorCtx.stroke();
+        }
+        floorCtx.restore();
+    }
+
+    function variation(seed) {
+        const number = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+        return number - Math.floor(number);
+    }
+
+    function drawFold(x, y, span, depth, seed) {
+        const slant = (variation(seed) - .5) * depth * 1.2;
+        const crease = x + span * (.35 + variation(seed + 1) * .28);
+        floorCtx.beginPath();
+        floorCtx.moveTo(x, y + depth * .3);
+        floorCtx.quadraticCurveTo(crease, y - depth * .5, x + span * .87, y + slant);
+        floorCtx.lineTo(x + span, y + depth * .82 + slant);
+        floorCtx.quadraticCurveTo(crease + span * .1, y + depth * .6, x + span * .09, y + depth * 1.12);
+        floorCtx.quadraticCurveTo(x + span * .04, y + depth * .9, x, y + depth * .3);
+        floorCtx.closePath();
+        floorCtx.fillStyle = gradient(x, y, x + span * .4, y + depth, [
+            [0, "#fffefa"], [.45, "#f5f1eb"], [.72, "#e9e1da"], [1, "#d9cec5"]
+        ], floorCtx);
+        floorCtx.fill();
+        floorCtx.strokeStyle = "#b3a19765";
+        floorCtx.lineWidth = .85;
+        floorCtx.stroke();
+
+        floorCtx.beginPath();
+        floorCtx.moveTo(x + span * .2, y + depth * .82);
+        floorCtx.quadraticCurveTo(crease, y + depth * .29, x + span * .91, y + depth * .67 + slant);
+        floorCtx.strokeStyle = "#fffdf9ba";
+        floorCtx.lineWidth = 2;
+        floorCtx.stroke();
+
+        floorCtx.beginPath();
+        floorCtx.moveTo(x + span * .47, y + depth * .13);
+        floorCtx.quadraticCurveTo(x + span * .52, y + depth * .42, x + span * .58, y + depth * .61);
+        floorCtx.setLineDash([1.5, 3]);
+        floorCtx.strokeStyle = "#ab9b9166";
+        floorCtx.lineWidth = .85;
+        floorCtx.stroke();
+        floorCtx.setLineDash([]);
+    }
+
+    function drawPile(progress) {
+        floorCtx.save();
+        floorCtx.beginPath();
+        floorCtx.moveTo(0, pileTop(0, progress));
+        for (let column = 1; column <= 32; column++) {
+            const x = column * floorWidth / 32;
+            floorCtx.lineTo(x, pileTop(x, progress));
+        }
+        floorCtx.lineTo(floorWidth, floorHeight);
+        floorCtx.lineTo(0, floorHeight);
+        floorCtx.closePath();
+        floorCtx.shadowColor = "#4e3b3438";
+        floorCtx.shadowBlur = 19;
+        floorCtx.shadowOffsetY = -3;
+        floorCtx.fillStyle = "#eee8e1";
+        floorCtx.fill();
+        floorCtx.shadowColor = "transparent";
+        floorCtx.clip();
+
+        const columns = Math.max(3, Math.ceil(floorWidth / 155));
+        const spacing = floorWidth / columns;
+        const rise = Math.max(34, Math.min(72, spacing * .57));
+        const rows = Math.ceil(Math.max(0, floorHeight - pileTop(floorWidth * .48, progress)) / rise) + 1;
+        for (let row = 0; row < rows; row++) {
+            for (let col = -1; col <= columns; col++) {
+                const seed = row * 101 + col * 9;
+                const x = (col + (row % 2) * .53 + variation(seed) * .31) * spacing;
+                const y = floorHeight - (row + .6 + variation(seed + 3) * .57) * rise;
+                drawFold(x, y, spacing * (1.18 + variation(seed + 4) * .28), rise * (1.05 + variation(seed + 5) * .23), seed);
+            }
+        }
+        floorCtx.restore();
+    }
+
+    const confettiColors = ["#fffcfa", "#fff5e6", "#dfbfd0", "#bcb4d1", "#c9d6cb"];
+
+    function drawConfetti(now) {
+        if (celebration === null) return;
+        const time = (now - celebration) / 1000;
+        if (time >= 3.1 || reducedMotion.matches) {
+            celebration = null;
             return;
         }
 
-        ctx.save();
-        ctx.globalAlpha = 1 - elapsed;
-        ctx.translate(tear.x + elapsed * 16, tear.y + elapsed ** 2 * 64);
-        ctx.rotate(elapsed * .18);
-        if (tear.length > 3) {
-            drawPaper({ x: 0, y: 0, length: tear.length, curl: 8 }, capacity - remaining);
+        floorCtx.globalAlpha = Math.min(1, (3.1 - time) * 1.7);
+        for (let i = 0; i < 88; i++) {
+            const t = time - variation(i + 82) * .7;
+            if (t < 0) continue;
+            const x = floorWidth * variation(i + 7) + Math.sin(t * 2.8 + i) * 36;
+            const y = (t * (.38 + variation(i + 11) * .44) - .09) * floorHeight;
+            floorCtx.save();
+            floorCtx.translate(x, y);
+            floorCtx.rotate(i + time * (2 + variation(i + 32) * 4));
+            floorCtx.fillStyle = confettiColors[i % confettiColors.length];
+            floorCtx.fillRect(-4, -2, 6 + variation(i + 43) * 7, 3 + variation(i + 52) * 5);
+            floorCtx.restore();
         }
+        floorCtx.globalAlpha = 1;
+    }
 
-        ctx.strokeStyle = "#938884";
-        ctx.lineWidth = 1.25;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-9 - elapsed * 7, -9);
-        ctx.lineTo(-17 - elapsed * 9, -14);
-        ctx.moveTo(paperWidth + 13 + elapsed * 6, -7);
-        ctx.lineTo(paperWidth + 21 + elapsed * 8, -13);
-        ctx.stroke();
-        ctx.restore();
+    function renderFloor(paper, now) {
+        floorCtx.clearRect(0, 0, floorWidth, floorHeight);
+        if (!storedPaper) return;
+        const progress = storedPaper / floorCapacity;
+        if ((remaining && remaining < capacity) || (gesture && gesture.furthest > 0)) {
+            drawFeed(paper, progress);
+        }
+        drawPile(progress);
+        drawConfetti(now);
     }
 
     function render(now = performance.now()) {
@@ -243,7 +328,7 @@
         drawCylinder(r);
         if (remaining || gesture) drawPaper(paper, capacity - remaining);
         drawFace(r);
-        drawTear(now);
+        renderFloor(paper, now);
         if (!gesture) {
             // Keep the native button aligned to the visible paper at any display size.
             pull.style.setProperty("--grip-left", `${(paper.x - 5) / width * 100}%`);
@@ -252,7 +337,7 @@
             pull.style.setProperty("--grip-height", `${(paper.length - 4) / height * 100}%`);
         }
 
-        if (tear && !frame) {
+        if (celebration !== null && !frame) {
             frame = requestAnimationFrame(time => {
                 frame = 0;
                 render(time);
@@ -260,39 +345,48 @@
         }
     }
 
-    function sizeCanvas() {
-        const bounds = canvas.getBoundingClientRect();
-        const density = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, Math.round(bounds.width * density));
-        canvas.height = Math.max(1, Math.round(bounds.height * density));
+    function sizeCanvases() {
+        sceneBounds = canvas.getBoundingClientRect();
+        const floorBounds = floor.getBoundingClientRect();
+        floorWidth = Math.max(1, floorBounds.width);
+        floorHeight = Math.max(1, floorBounds.height);
+        const density = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.max(1, Math.round(sceneBounds.width * density));
+        canvas.height = Math.max(1, Math.round(sceneBounds.height * density));
+        floor.width = Math.round(floorWidth * density);
+        floor.height = Math.round(floorHeight * density);
         ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+        floorCtx.setTransform(floor.width / floorWidth, 0, 0, floor.height / floorHeight, 0, 0);
         render();
     }
 
     function spend(distance) {
         const used = Math.min(remaining, distance);
-        if (used > 0 && remaining === capacity) guide.hidden = true;
+        if (!used) return;
+        guide.hidden = true;
         remaining -= used;
         angle += used / radius();
+        if (storedPaper === floorCapacity) return;
+
+        storedPaper = Math.min(floorCapacity, storedPaper + used);
+        coverage.hidden = false;
+        const percentage = `${Math.floor(storedPaper / floorCapacity * 100)}%`;
+        if (coverage.textContent !== percentage) coverage.textContent = percentage;
+        if (storedPaper === floorCapacity) {
+            if (!reducedMotion.matches) celebration = performance.now();
+            resetFloor.hidden = false;
+            floorAnnouncement.textContent = "画面が紙でいっぱいになりました。";
+        }
     }
 
-    function releasePaper(extension, fromKeyboard) {
-        if (!reducedMotion.matches) {
-            const paper = paperGeometry(0);
-            tear = {
-                x: paper.x + paper.curl,
-                y: paper.y + paper.length,
-                length: extension,
-                start: performance.now()
-            };
-        }
+    function releasePaper(fromKeyboard) {
         if (!remaining) {
             pull.hidden = true;
             refill.hidden = false;
             announcement.textContent = "紙がなくなりました。";
             refill.focus();
         } else if (fromKeyboard) {
-            announcement.textContent = `残り約 ${Math.ceil(remaining / capacity * 10) * 10} パーセント。`;
+            announcement.textContent = `ロールの残り約 ${Math.ceil(remaining / capacity * 10) * 10} パーセント。`;
         }
         render();
     }
@@ -300,13 +394,12 @@
     function pullOnce() {
         if (!remaining || gesture) return;
         spend(step);
-        releasePaper(31, true);
+        releasePaper(true);
     }
 
     pull.addEventListener("pointerdown", event => {
         if (!event.isPrimary || event.button !== 0 || !remaining || gesture) return;
         const bounds = canvas.getBoundingClientRect();
-        tear = null;
         gesture = {
             id: event.pointerId,
             startY: event.clientY,
@@ -325,7 +418,7 @@
         if (gesture?.id !== event.pointerId) return;
         const travel = (event.clientY - gesture.startY) * gesture.scale;
         gesture.moved ||= Math.abs(travel) > 5 || Math.abs(event.clientX - gesture.startX) > 5;
-        const distance = Math.max(0, travel - 5);
+        const distance = Math.min(maxTravel, Math.max(0, travel - 5));
         spend(Math.max(0, distance - gesture.furthest) * 1.45);
         gesture.furthest = Math.max(distance, gesture.furthest);
         gesture.extension = Math.min(105, distance);
@@ -335,18 +428,11 @@
     function endGesture(event) {
         if (gesture?.id !== event.pointerId) return;
         if (event.type === "pointerup") moveGesture(event);
-        let { extension, moved, furthest } = gesture;
+        const { moved } = gesture;
         gesture = null;
         pull.classList.remove("is-pulling");
-        if (!moved && event.type === "pointerup") {
-            spend(step);
-            extension = 31;
-        }
-        if (furthest || extension) {
-            releasePaper(extension, false);
-        } else {
-            render();
-        }
+        if (!moved && event.type === "pointerup") spend(step);
+        releasePaper(false);
     }
 
     pull.addEventListener("pointermove", moveGesture);
@@ -366,7 +452,6 @@
     refill.addEventListener("click", () => {
         remaining = capacity;
         angle = 0;
-        tear = null;
         refill.hidden = true;
         guide.hidden = false;
         pull.hidden = false;
@@ -375,9 +460,40 @@
         render();
     });
 
+    resetFloor.addEventListener("click", () => {
+        storedPaper = 0;
+        celebration = null;
+        coverage.textContent = "0%";
+        coverage.hidden = true;
+        resetFloor.hidden = true;
+        floorAnnouncement.textContent = "背景をリセットしました。";
+        (remaining ? pull : refill).focus();
+        render();
+    });
+
+    // Suppress the native refresh gesture on older touch browsers as well.
+    let touchOrigin = null;
+    document.addEventListener("touchstart", event => {
+        const touch = event.touches[0];
+        touchOrigin = event.touches.length === 1 && window.scrollY <= 0
+            ? { x: touch.clientX, y: touch.clientY }
+            : null;
+    }, { passive: true });
+
+    document.addEventListener("touchmove", event => {
+        if (!touchOrigin || event.touches.length !== 1 || !event.cancelable) return;
+        const touch = event.touches[0];
+        const down = touch.clientY - touchOrigin.y;
+        if (down > Math.abs(touch.clientX - touchOrigin.x)) event.preventDefault();
+    }, { passive: false });
+
     pull.hidden = false;
-    drawGuideHand();
     guide.hidden = false;
-    sizeCanvas();
-    new ResizeObserver(sizeCanvas).observe(canvas);
+    sizeCanvases();
+    new ResizeObserver(sizeCanvases).observe(canvas);
+    window.addEventListener("resize", sizeCanvases);
+    window.addEventListener("scroll", () => {
+        sceneBounds = canvas.getBoundingClientRect();
+        render();
+    }, { passive: true });
 })();
