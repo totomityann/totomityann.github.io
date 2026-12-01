@@ -3,18 +3,21 @@
 
     const canvas = document.querySelector("#scene");
     const pull = document.querySelector("#pull");
+    const guide = document.querySelector("#pull-guide");
+    const guideHand = document.querySelector("#guide-hand");
     const refill = document.querySelector("#refill");
     const hint = document.querySelector("#hint");
     const announcement = document.querySelector("#announcement");
     const ctx = canvas.getContext("2d");
     if (!ctx) {
         hint.textContent = "このブラウザーではゲームを表示できません。";
+        hint.classList.remove("visually-hidden");
         return;
     }
 
     const width = 480;
     const height = 454;
-    const capacity = 1840;
+    const capacity = 3600;
     const step = 105;
     const fullRadius = 79;
     const coreRadius = 28;
@@ -58,8 +61,8 @@
         }
     }
 
-    function gradient(x1, y1, x2, y2, stops) {
-        const fill = ctx.createLinearGradient(x1, y1, x2, y2);
+    function gradient(x1, y1, x2, y2, stops, context = ctx) {
+        const fill = context.createLinearGradient(x1, y1, x2, y2);
         for (const [offset, color] of stops) fill.addColorStop(offset, color);
         return fill;
     }
@@ -154,10 +157,10 @@
         ctx.restore();
     }
 
-    function drawHand(x, y, reach) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(Math.min(reach, 110) * .0013);
+    function drawGuideHand() {
+        const ctx = guideHand.getContext("2d");
+        if (!ctx) return;
+        ctx.setTransform(2, 0, 0, 2, 20, 22);
         ctx.shadowColor = "#382f3833";
         ctx.shadowBlur = 9;
         ctx.shadowOffsetY = 4;
@@ -183,7 +186,7 @@
         ctx.closePath();
         ctx.fillStyle = gradient(0, -12, 72, 82, [
             [0, "#fffdfb"], [.64, "#eee9e5"], [1, "#d6cfcb"]
-        ]);
+        ], ctx);
         ctx.fill();
         ctx.shadowColor = "transparent";
         ctx.strokeStyle = "#8b807c";
@@ -203,7 +206,6 @@
         ctx.lineTo(93, 77);
         ctx.strokeStyle = "#9b908b";
         ctx.stroke();
-        ctx.restore();
     }
 
     function drawTear(now) {
@@ -242,10 +244,6 @@
         if (remaining || gesture) drawPaper(paper, capacity - remaining);
         drawFace(r);
         drawTear(now);
-        if (gesture) {
-            drawHand(gesture.grip + paper.curl, paper.y + paper.length, gesture.extension);
-        }
-
         if (!gesture) {
             // Keep the native button aligned to the visible paper at any display size.
             pull.style.setProperty("--grip-left", `${(paper.x - 5) / width * 100}%`);
@@ -273,6 +271,7 @@
 
     function spend(distance) {
         const used = Math.min(remaining, distance);
+        if (used > 0 && remaining === capacity) guide.hidden = true;
         remaining -= used;
         angle += used / radius();
     }
@@ -290,7 +289,6 @@
         if (!remaining) {
             pull.hidden = true;
             refill.hidden = false;
-            hint.hidden = true;
             announcement.textContent = "紙がなくなりました。";
             refill.focus();
         } else if (fromKeyboard) {
@@ -308,7 +306,6 @@
     pull.addEventListener("pointerdown", event => {
         if (!event.isPrimary || event.button !== 0 || !remaining || gesture) return;
         const bounds = canvas.getBoundingClientRect();
-        const paper = paperGeometry(0);
         tear = null;
         gesture = {
             id: event.pointerId,
@@ -316,7 +313,6 @@
             scale: height / bounds.height,
             furthest: 0,
             extension: 0,
-            grip: Math.max(paper.x + 8, Math.min(paper.x + paperWidth - 12, (event.clientX - bounds.left) * width / bounds.width)),
             startX: event.clientX,
             moved: false
         };
@@ -372,7 +368,7 @@
         angle = 0;
         tear = null;
         refill.hidden = true;
-        hint.hidden = false;
+        guide.hidden = false;
         pull.hidden = false;
         announcement.textContent = "新しいロールに替えました。";
         pull.focus();
@@ -380,6 +376,8 @@
     });
 
     pull.hidden = false;
+    drawGuideHand();
+    guide.hidden = false;
     sizeCanvas();
     new ResizeObserver(sizeCanvas).observe(canvas);
 })();

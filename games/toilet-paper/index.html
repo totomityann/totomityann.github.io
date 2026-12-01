@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#efeeed">
     <title>トイレットペーパーを引く｜どうでもよいゲーム</title>
-    <link rel="stylesheet" href="game.css">
-    <script src="game.js" defer></script>
+    <link rel="stylesheet" href="game.css?v=2">
+    <script src="game.js?v=2" defer></script>
 </head>
 <body>
     <nav aria-label="サイト内">
-        <a href="../../#games">どうでもよいゲーム</a>
+        <a class="home-button" href="../../#games">ホームに戻る</a>
     </nav>
     <main>
         <h1 class="visually-hidden">トイレットペーパーを引く</h1>
@@ -18,11 +18,16 @@
             <div class="stage">
                 <canvas id="scene" width="480" height="454" aria-hidden="true"></canvas>
                 <button id="pull" type="button" aria-label="トイレットペーパーを引く" aria-describedby="hint" hidden></button>
+                <div id="pull-guide" aria-hidden="true" hidden>
+                    <span class="pull-label" lang="en">PULL</span>
+                    <span class="pull-arrow"></span>
+                    <canvas id="guide-hand" width="232" height="220"></canvas>
+                </div>
             </div>
             <div class="controls">
-                <p id="hint">紙の端をつまんで、下に引く。</p>
                 <button id="refill" type="button" hidden>新しいロールに替える</button>
             </div>
+            <p id="hint" class="visually-hidden">紙を下にドラッグするか、Enter キー、スペースキー、下矢印キーで引けます。</p>
             <p id="announcement" class="visually-hidden" aria-live="polite"></p>
             <noscript>遊ぶには JavaScript を有効にしてください。</noscript>
         </div>
