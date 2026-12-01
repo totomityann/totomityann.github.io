@@ -24,6 +24,7 @@
     const step = 230;
     const maxTravel = 260;
     const hangingLengthPerUnit = .32;
+    const perforationSpacing = 43;
     const fullRadius = 79;
     const coreRadius = 28;
     const rollAspect = .43;
@@ -138,7 +139,7 @@
         const x = stageBounds.left + (backX - r * rollAspect - overlap) * scale;
         const y = stageBounds.top + centerY * scale;
         const span = (paperWidth + 2 * overlap) * scale;
-        const tip = y + (113 + r * .32) * scale;
+        const tip = y + (113 + perforationSpacing + r * .32) * scale;
         const surface = pileTop(x + span * .5, progress);
         const bottom = Math.max(tip, floorReached ? surface : Math.min(surface, tip + hangingLength * scale));
         return { x, y, span, tip, surface, bottom, scale };
@@ -180,7 +181,7 @@
         ctx.setLineDash([2 * scale, 3 * scale]);
         ctx.strokeStyle = "#9c8e844d";
         ctx.lineWidth = .85 * scale;
-        const spacing = 43 * scale;
+        const spacing = perforationSpacing * scale;
         const offset = (capacity - remaining) * hangingLengthPerUnit * scale % spacing;
         const firstSeam = offset < 13 * scale ? offset + spacing : offset;
         for (let seam = y + firstSeam; seam < bottom; seam += spacing) {
@@ -462,14 +463,22 @@
     });
 
     resetFloor.addEventListener("click", () => {
+        if (gesture) {
+            const { id } = gesture;
+            gesture = null;
+            pull.classList.remove("is-pulling");
+            if (pull.hasPointerCapture(id)) pull.releasePointerCapture(id);
+        }
         storedPaper = 0;
+        hangingLength = 0;
+        floorReached = false;
         celebration = null;
         coverage.textContent = "0%";
         coverage.hidden = true;
         resetFloor.hidden = true;
         floorAnnouncement.textContent = "背景をリセットしました。";
-        (remaining ? pull : refill).focus();
-        render();
+        if (remaining) pull.focus();
+        releasePaper(false);
     });
 
     // Suppress the native refresh gesture on older touch browsers as well.

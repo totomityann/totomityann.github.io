@@ -90,7 +90,7 @@ button { font: inherit; color: inherit; }
 #pull-guide {
     position: absolute;
     left: 45%;
-    top: 73%;
+    top: 82.5%;
     transform: translateX(-50%);
     color: #6b605e;
     pointer-events: none;
