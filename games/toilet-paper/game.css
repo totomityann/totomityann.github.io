@@ -71,7 +71,6 @@ button { font: inherit; color: inherit; }
     top: var(--grip-top);
     width: var(--grip-width);
     height: var(--grip-height);
-    clip-path: var(--grip-clip);
     border: 0;
     padding: 0;
     background: transparent;

@@ -192,20 +192,18 @@
         ctx.restore();
     }
 
-    function updateGrip(outline) {
-        const x = outline.map(point => point[0]);
-        const y = outline.map(point => point[1]);
-        const left = Math.min(...x);
-        const top = Math.min(...y);
-        const gripWidth = Math.max(...x) - left;
-        const gripHeight = Math.max(...y) - top;
-        const polygon = outline.map(([x, y]) => `${(x - left).toFixed(2)}px ${(y - top).toFixed(2)}px`).join(", ");
+    function updateGrip(paper, outline, r) {
+        const { scale } = paper;
+        const padding = 6 * scale;
+        const left = Math.max(0, paper.x - padding);
+        const top = Math.max(0, stageBounds.top + (centerY - r) * scale - padding);
+        const right = Math.min(floorWidth, stageBounds.left + (frontX + r * rollAspect) * scale + padding);
+        const bottom = Math.min(floorHeight, Math.max(...outline.map(point => point[1])) + padding);
 
         pull.style.setProperty("--grip-left", `${left - stageBounds.left}px`);
         pull.style.setProperty("--grip-top", `${top - stageBounds.top}px`);
-        pull.style.setProperty("--grip-width", `${gripWidth}px`);
-        pull.style.setProperty("--grip-height", `${gripHeight}px`);
-        pull.style.setProperty("--grip-clip", `polygon(${polygon})`);
+        pull.style.setProperty("--grip-width", `${Math.max(0, right - left)}px`);
+        pull.style.setProperty("--grip-height", `${Math.max(0, bottom - top)}px`);
     }
 
     function variation(seed) {
@@ -324,7 +322,7 @@
         if (remaining || gesture) {
             const outline = paperOutline(paper, progress);
             drawPaper(paper, outline);
-            if (!gesture) updateGrip(outline);
+            if (!gesture) updateGrip(paper, outline, r);
         }
 
         ctx.save();
