@@ -26,6 +26,7 @@
     const hangingLengthPerUnit = .32;
     const fullRadius = 79;
     const coreRadius = 28;
+    const rollAspect = .43;
     const centerY = 165;
     const backX = 149;
     const frontX = 319;
@@ -84,9 +85,9 @@
         ctx.beginPath();
         ctx.moveTo(backX, centerY - r);
         ctx.lineTo(frontX, centerY - r);
-        ctx.ellipse(frontX, centerY, r * .43, r, 0, -Math.PI / 2, Math.PI / 2);
+        ctx.ellipse(frontX, centerY, r * rollAspect, r, 0, -Math.PI / 2, Math.PI / 2);
         ctx.lineTo(backX, centerY + r);
-        ctx.ellipse(backX, centerY, r * .43, r, 0, Math.PI / 2, Math.PI * 1.5);
+        ctx.ellipse(backX, centerY, r * rollAspect, r, 0, Math.PI / 2, Math.PI * 1.5);
         ctx.closePath();
         ctx.fillStyle = body;
         ctx.fill();
@@ -98,14 +99,14 @@
     }
 
     function drawFace(r) {
-        const face = gradient(frontX - r * .43, centerY - r, frontX + r * .43, centerY + r, [
+        const face = gradient(frontX - r * rollAspect, centerY - r, frontX + r * rollAspect, centerY + r, [
             [0, "#fcfbf9"], [.5, "#eae6e2"], [1, "#d0cac6"]
         ]);
         ctx.lineWidth = .8;
         if (remaining) {
-            ellipse(frontX, centerY, r * .43, r, face, "#c7bfba");
+            ellipse(frontX, centerY, r * rollAspect, r, face, "#c7bfba");
             for (let ring = r - 2.8; ring > coreRadius + 1; ring -= 2.65) {
-                ellipse(frontX, centerY, ring * .43, ring, null, "#93857c2c");
+                ellipse(frontX, centerY, ring * rollAspect, ring, null, "#93857c2c");
             }
             ctx.beginPath();
             ctx.ellipse(frontX, centerY, r * .428, r * .985, 0, angle - .32, angle + .32);
@@ -116,7 +117,7 @@
         const cardboard = gradient(frontX - 12, centerY - 26, frontX + 12, centerY + 24, [
             [0, "#bfae9b"], [.6, "#ddcbb5"], [1, "#aa9682"]
         ]);
-        ellipse(frontX, centerY, coreRadius * .43, coreRadius, cardboard, "#a29388");
+        ellipse(frontX, centerY, coreRadius * rollAspect, coreRadius, cardboard, "#a29388");
         const opening = gradient(frontX - 9, centerY - 21, frontX + 8, centerY + 20, [
             [0, "#54433a"], [.62, "#7f6b5a"], [1, "#a28d77"]
         ]);
@@ -131,50 +132,37 @@
 
     function paperGeometry(r, progress) {
         const scale = Math.max(.01, stageBounds.width / width);
-        const x = stageBounds.left + (backX - r * .32) * scale;
-        const y = stageBounds.top + (centerY + r * .32) * scale;
-        const span = paperWidth * scale;
-        const tip = y + 113 * scale;
+        // The sheet leaves the front of the roll at its vertical tangent.
+        // A small overlap covers the antialiased edges of both roll faces.
+        const overlap = .35;
+        const x = stageBounds.left + (backX - r * rollAspect - overlap) * scale;
+        const y = stageBounds.top + centerY * scale;
+        const span = (paperWidth + 2 * overlap) * scale;
+        const tip = y + (113 + r * .32) * scale;
         const surface = pileTop(x + span * .5, progress);
         const bottom = Math.max(tip, floorReached ? surface : Math.min(surface, tip + hangingLength * scale));
         return { x, y, span, tip, surface, bottom, scale };
     }
 
     function paperOutline({ x, y, span, tip, surface, bottom, scale }, progress) {
-        const flex = Math.min(1, (bottom - tip) / (200 * scale));
-        const edgeShift = t => scale * ((3 + 7 * flex) * Math.sin(t * Math.PI) - 16 * flex * t * t);
-        const left = x + edgeShift(1);
-        const endWidth = span * (1 - .035 * flex);
+        const right = x + span;
         const meetsPile = floorReached && surface >= tip;
         const endY = endX => meetsPile ? Math.min(floorHeight, pileTop(endX, progress)) : bottom;
-        const rightBottom = endY(left + endWidth);
-        const leftBottom = endY(left);
-        const rightSide = [];
-        const leftSide = [];
-        const segments = 20;
-
-        for (let point = 0; point <= segments; point++) {
-            const t = point / segments;
-            const sideX = x + edgeShift(t);
-            rightSide.push([sideX + span * (1 - .035 * flex * t), y + (rightBottom - y) * t]);
-            leftSide.push([sideX, y + (leftBottom - y) * t]);
-        }
-
-        const end = [];
-        const teeth = Math.max(2, Math.round(endWidth / (5 * scale)));
+        const outline = [[right, y], [right, endY(right)]];
+        const teeth = Math.max(2, Math.round(span / (5 * scale)));
         for (let point = 1; point < teeth; point++) {
-            const endX = left + endWidth * (1 - point / teeth);
+            const endX = right - span * point / teeth;
             const scallop = meetsPile ? 0 : (point % 2) * 1.2 * scale;
-            end.push([endX, endY(endX) + scallop]);
+            outline.push([endX, endY(endX) + scallop]);
         }
-        return [...rightSide, ...end, ...leftSide.reverse()];
+        outline.push([x, endY(x)], [x, y]);
+        return outline;
     }
 
     function drawPaper({ x, y, span, bottom, scale }, outline) {
         ctx.beginPath();
         ctx.moveTo(...outline[0]);
         for (const point of outline.slice(1)) ctx.lineTo(...point);
-        ctx.closePath();
         ctx.fillStyle = gradient(x, y, x + span, y, [
             [0, "#f5f1ec"], [.17, "#fdfbf8"], [.64, "#faf8f5"], [1, "#e9e3df"]
         ]);
@@ -186,7 +174,7 @@
         ctx.save();
         ctx.clip();
         ctx.fillStyle = gradient(0, y, 0, y + 13 * scale, [
-            [0, "#bbafa533"], [1, "#bbafa500"]
+            [0, "#fbf9f7"], [1, "#fbf9f700"]
         ]);
         ctx.fillRect(x, y, span, 13 * scale);
         ctx.setLineDash([2 * scale, 3 * scale]);
@@ -194,7 +182,8 @@
         ctx.lineWidth = .85 * scale;
         const spacing = 43 * scale;
         const offset = (capacity - remaining) * hangingLengthPerUnit * scale % spacing;
-        for (let seam = y + offset; seam < bottom; seam += spacing) {
+        const firstSeam = offset < 13 * scale ? offset + spacing : offset;
+        for (let seam = y + firstSeam; seam < bottom; seam += spacing) {
             ctx.beginPath();
             ctx.moveTo(x - 21 * scale, seam);
             ctx.quadraticCurveTo(x + span * .5, seam + 3 * scale, x + span + 5 * scale, seam);
