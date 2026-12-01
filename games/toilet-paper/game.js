@@ -281,7 +281,11 @@
         ctx.restore();
     }
 
-    const confettiColors = ["#fffcfa", "#fff5e6", "#dfbfd0", "#bcb4d1", "#c9d6cb"];
+    const confettiColors = [
+        "#ff3867", "#ff8a00", "#ffd400", "#85d900",
+        "#00c6a2", "#00a8ff", "#5562ff", "#a443ff", "#f52fc3"
+    ];
+    const confettiCount = 192;
 
     function drawConfetti(now) {
         if (celebration === null) return;
@@ -292,7 +296,7 @@
         }
 
         ctx.globalAlpha = Math.min(1, (3.1 - time) * 1.7);
-        for (let i = 0; i < 88; i++) {
+        for (let i = 0; i < confettiCount; i++) {
             const t = time - variation(i + 82) * .7;
             if (t < 0) continue;
             const x = floorWidth * variation(i + 7) + Math.sin(t * 2.8 + i) * 36;
