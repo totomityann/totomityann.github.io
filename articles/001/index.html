@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
-    <title>記事 1</title>
+    <title>一粒で二度美味しい \( L^2 \) Existence Theorem</title>
     <link rel="stylesheet" href="../../document.css?v=20261015-2">
     <link rel="preload" href="../../assets/fonts/toto-mincho-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="../../assets/fonts/toto-roman-regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -80,6 +80,23 @@
         \]
         比較記号の < は HTML 上で &lt; と書ける．
         -->
+        <header class="document-title">
+            <h1>一粒で二度美味しい \( L^2 \) Existence Theorem</h1>
+        </header>
+        <p>Hörmander の教科書 <em>An Introduction to Complex Analysis in Several Variables</em> の定理 4.2.2 について簡単な補足 (自分が昔この定理をセミナーで話したとき，当時の指導教員からいただいたコメント) を書きます．</p>
+        <p>「長い長いアプリオリ評価を抜けるとそこは Existence Theorem でした」というのが定理 4.2.2 です．</p>
+        <p><strong>Theorem 4.2.2.</strong> <em>Let \( D \) be a pseudoconvex open set in \( \mathbb{C}^n \). Then the equation \( \overline\partial u=f \) has (in the sense of distribution theory)
+        a solution \( u\in L^2_{(p,q}}(D,\mathrm{loc}) \) for every \( f\in L^2_{(p,q}}(D,\mathrm{loc}) \) such that \( \overline\partial f=0 \).</em></p>
+        <p>この定理から，擬凸開集合 \( D\subset\mathbb{C}^n \) 上での Dobeault コホモロジーの消滅が従います．</p>
+        <p><strong>系．</strong>\( D\subset\mathbb{C}^n \) を擬凸開集合とする．このとき任意の \( p\geqslant 0,~q\geqslant 1 \) に対して \( H^{p,q}(\Omega)=H^q(\Omega,\Omega_D^p)=0 \) が成り立つ．</p>
+        <p><strong>証明．</strong>\( D \) 上の層の系列
+        \[ 0 \to \Omega^p_D \hookrightarrow L^2_{(p,0)}(\cdot,\mathrm{loc}) \xrightarrow{\overline\partial} L^2_{(p,1)}(\cdot,\mathrm{loc}) \xrightarrow{\overline\partial} \cdots L^2_{(p,n)}(\cdot,\mathrm{loc}) \]
+        は完全である．実際，任意に \( f_x\in L^2_{(p,q+1)}(\cdot,\mathrm{loc}) \) with \( \overline\partial f_x=0 \) なるものをとれば，\( x\in D \) の多重円板による近傍 \( U \) であってその上で \( f_x \) は代表元 \( f \) をもち，さらに
+        \( \overline\partial f=0 \) となるものがとれます．ここで多重円板は擬凸なので，定理 4.2.2 により \( \overline\partial u=f \) は解 \( u\in L^2_{(p,q)}(U,\mathrm{loc}) \) をもちます．
+        </p>
+        <p>さて層係数コホモロジーの一般論から \( H^q(D,\Omega_D^p)=\{f\in L^2_{p,q}(D,\mathrm{loc})\colon \overline\partial f=0\}/\{\overline\partial u\colon u\in L^2_{(p,q-1)}(D,\mathrm{loc})\} \) が成り立ちます．
+        \( D \) は擬凸でしたから，右辺が消えることはまさに定理 4.2.2 の主張です．\( \square \)</p>
+        <p>このように，完全性をいうところで一度，コホモロジーの消滅をいう部分でもう一度，合わせて二度美味しい \( L^2 \) existence theorem でした．</p>
     </main>
 </body>
 </html>
