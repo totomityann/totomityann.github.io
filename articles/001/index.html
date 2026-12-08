@@ -95,7 +95,7 @@
             =\bigl\{u\in L^2_{(p,q)}(U,\mathrm{loc})\colon
             \overline\partial u\in L^2_{(p,q+1)}(U,\mathrm{loc})\bigr\}
         \]
-        で定まる層とします．ここで \( \overline\partial \) は分布の意味でとり，\( q=n \) のときは \( \overline\partial u=0 \) です．
+        で定まる層とします．ここで \( \overline\partial \) はカレントの意味でとり，\( q=n \) のときは \( \overline\partial u=0 \) です．
         \( \overline\partial^2=0 \) なので，\( \overline\partial \) は \( \mathcal L^{p,q}\to\mathcal L^{p,q+1} \) を定めます．
         </p>
         <p>このとき \( D \) 上の層の系列
@@ -105,16 +105,14 @@
             \xrightarrow{\overline\partial}\cdots
             \xrightarrow{\overline\partial}\mathcal L^{p,n}\to0
         \]
-        は完全です．次数 \( 0 \) では，分布の意味で \( \overline\partial \)-閉な \( (p,0) \) 形式は正則です．
+        は完全です．次数 \( 0 \) では，カレントの意味で \( \overline\partial \)-閉な \( (p,0) \) 形式は正則です．
         次数 \( q\geqslant1 \) では，\( x\in D \) における \( \overline\partial \)-閉な芽は，
         \( x \) の十分小さい多重円板近傍 \( U \) 上で \( \overline\partial f=0 \) を満たす代表元
         \( f\in\mathcal L^{p,q}(U) \) をもちます．ここで多重円板は擬凸なので，定理 4.2.2 により
         \( \overline\partial u=f \) は解 \( u\in L^2_{(p,q-1)}(U,\mathrm{loc}) \) をもちます．
         \( \overline\partial u=f \) も局所 \( L^2 \) ですから，\( u\in\mathcal L^{p,q-1}(U) \) です．
         </p>
-        <p>滑らかな関数を掛けても \( \mathcal L^{p,q} \) の切断であることは Leibniz 則から分かります．
-        したがって各 \( \mathcal L^{p,q} \) は滑らかな \( 1 \) の分割を使える細層であり，上の系列は \( \Omega_D^p \) の細層分解です．
-        大域切断の複体から
+        <p>さらに上の系列は \( \Omega_D^p \) の細層分解です．層係数コホモロジーの一般論から
         \[
             H^q(D,\Omega_D^p)
             \cong
@@ -122,8 +120,7 @@
                  {\bigl\{\overline\partial u\colon u\in\mathcal L^{p,q-1}(D)\bigr\}}
             \qquad (1\leqslant q\leqslant n)
         \]
-        が成り立ちます．\( D \) は擬凸でしたから，右辺が消えることはまさに定理 4.2.2 の主張です．
-        \( q>n \) では大域切断の複体の項が \( 0 \) なので，やはり消えます．\( \square \)</p>
+        が成り立ちます．\( D \) は擬凸でしたから，右辺が消えることはまさに定理 4.2.2 の主張です．\( \square \)</p>
         <p>このように，完全性をいうところで一度，コホモロジーの消滅をいう部分でもう一度，合わせて二度美味しい \( L^2 \) existence theorem でした．</p>
     </main>
 </body>
