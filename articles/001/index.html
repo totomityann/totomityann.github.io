@@ -85,17 +85,45 @@
         </header>
         <p>Hörmander の教科書 <em>An Introduction to Complex Analysis in Several Variables</em> の定理 4.2.2 について簡単な補足 (自分が昔この定理をセミナーで話したとき，当時の指導教員からいただいたコメント) を書きます．</p>
         <p>「長い長いアプリオリ評価を抜けるとそこは Existence Theorem でした」というのが定理 4.2.2 です．</p>
-        <p><strong>Theorem 4.2.2.</strong> <em>Let \( D \) be a pseudoconvex open set in \( \mathbb{C}^n \). Then the equation \( \overline\partial u=f \) has (in the sense of distribution theory)
-        a solution \( u\in L^2_{(p,q}}(D,\mathrm{loc}) \) for every \( f\in L^2_{(p,q}}(D,\mathrm{loc}) \) such that \( \overline\partial f=0 \).</em></p>
-        <p>この定理から，擬凸開集合 \( D\subset\mathbb{C}^n \) 上での Dobeault コホモロジーの消滅が従います．</p>
-        <p><strong>系．</strong>\( D\subset\mathbb{C}^n \) を擬凸開集合とする．このとき任意の \( p\geqslant 0,~q\geqslant 1 \) に対して \( H^{p,q}(\Omega)=H^q(\Omega,\Omega_D^p)=0 \) が成り立つ．</p>
-        <p><strong>証明．</strong>\( D \) 上の層の系列
-        \[ 0 \to \Omega^p_D \hookrightarrow L^2_{(p,0)}(\cdot,\mathrm{loc}) \xrightarrow{\overline\partial} L^2_{(p,1)}(\cdot,\mathrm{loc}) \xrightarrow{\overline\partial} \cdots L^2_{(p,n)}(\cdot,\mathrm{loc}) \]
-        は完全である．実際，任意に \( f_x\in L^2_{(p,q+1)}(\cdot,\mathrm{loc}) \) with \( \overline\partial f_x=0 \) なるものをとれば，\( x\in D \) の多重円板による近傍 \( U \) であってその上で \( f_x \) は代表元 \( f \) をもち，さらに
-        \( \overline\partial f=0 \) となるものがとれます．ここで多重円板は擬凸なので，定理 4.2.2 により \( \overline\partial u=f \) は解 \( u\in L^2_{(p,q)}(U,\mathrm{loc}) \) をもちます．
+        <p><strong>Theorem 4.2.2.</strong> <em>Let \( D \) be a pseudoconvex open set in \( \mathbb{C}^n \). If \( 1\leqslant q\leqslant n \), then the equation \( \overline\partial u=f \) has (in the sense of distribution theory)
+        a solution \( u\in L^2_{(p,q-1)}(D,\mathrm{loc}) \) for every \( f\in L^2_{(p,q)}(D,\mathrm{loc}) \) such that \( \overline\partial f=0 \).</em></p>
+        <p>この定理から，擬凸開集合 \( D\subset\mathbb{C}^n \) 上での Dolbeault コホモロジーの消滅が従います．</p>
+        <p><strong>系．</strong>\( D\subset\mathbb{C}^n \) を擬凸開集合とする．このとき任意の \( p\geqslant 0,~q\geqslant 1 \) に対して \( H^{p,q}(D)\cong H^q(D,\Omega_D^p)=0 \) が成り立つ．</p>
+        <p><strong>証明．</strong>\( \mathcal L^{p,q} \) を，開集合 \( U\subset D \) 上で
+        \[
+            \mathcal L^{p,q}(U)
+            =\bigl\{u\in L^2_{(p,q)}(U,\mathrm{loc})\colon
+            \overline\partial u\in L^2_{(p,q+1)}(U,\mathrm{loc})\bigr\}
+        \]
+        で定まる層とします．ここで \( \overline\partial \) は分布の意味でとり，\( q=n \) のときは \( \overline\partial u=0 \) です．
+        \( \overline\partial^2=0 \) なので，\( \overline\partial \) は \( \mathcal L^{p,q}\to\mathcal L^{p,q+1} \) を定めます．
         </p>
-        <p>さて層係数コホモロジーの一般論から \( H^q(D,\Omega_D^p)=\{f\in L^2_{p,q}(D,\mathrm{loc})\colon \overline\partial f=0\}/\{\overline\partial u\colon u\in L^2_{(p,q-1)}(D,\mathrm{loc})\} \) が成り立ちます．
-        \( D \) は擬凸でしたから，右辺が消えることはまさに定理 4.2.2 の主張です．\( \square \)</p>
+        <p>このとき \( D \) 上の層の系列
+        \[
+            0\to\Omega_D^p\hookrightarrow\mathcal L^{p,0}
+            \xrightarrow{\overline\partial}\mathcal L^{p,1}
+            \xrightarrow{\overline\partial}\cdots
+            \xrightarrow{\overline\partial}\mathcal L^{p,n}\to0
+        \]
+        は完全です．次数 \( 0 \) では，分布の意味で \( \overline\partial \)-閉な \( (p,0) \) 形式は正則です．
+        次数 \( q\geqslant1 \) では，\( x\in D \) における \( \overline\partial \)-閉な芽は，
+        \( x \) の十分小さい多重円板近傍 \( U \) 上で \( \overline\partial f=0 \) を満たす代表元
+        \( f\in\mathcal L^{p,q}(U) \) をもちます．ここで多重円板は擬凸なので，定理 4.2.2 により
+        \( \overline\partial u=f \) は解 \( u\in L^2_{(p,q-1)}(U,\mathrm{loc}) \) をもちます．
+        \( \overline\partial u=f \) も局所 \( L^2 \) ですから，\( u\in\mathcal L^{p,q-1}(U) \) です．
+        </p>
+        <p>滑らかな関数を掛けても \( \mathcal L^{p,q} \) の切断であることは Leibniz 則から分かります．
+        したがって各 \( \mathcal L^{p,q} \) は滑らかな \( 1 \) の分割を使える細層であり，上の系列は \( \Omega_D^p \) の細層分解です．
+        大域切断の複体から
+        \[
+            H^q(D,\Omega_D^p)
+            \cong
+            \frac{\bigl\{f\in\mathcal L^{p,q}(D)\colon\overline\partial f=0\bigr\}}
+                 {\bigl\{\overline\partial u\colon u\in\mathcal L^{p,q-1}(D)\bigr\}}
+            \qquad (1\leqslant q\leqslant n)
+        \]
+        が成り立ちます．\( D \) は擬凸でしたから，右辺が消えることはまさに定理 4.2.2 の主張です．
+        \( q>n \) では大域切断の複体の項が \( 0 \) なので，やはり消えます．\( \square \)</p>
         <p>このように，完全性をいうところで一度，コホモロジーの消滅をいう部分でもう一度，合わせて二度美味しい \( L^2 \) existence theorem でした．</p>
     </main>
 </body>
