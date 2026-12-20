@@ -480,6 +480,121 @@
       page.pushOperators(popGraphicsState());
     }
 
+    function readNamedDestinations(pdf) {
+      const { PDFArray, PDFDict, PDFHexString, PDFName, PDFString } = PDFLib;
+      const namesKey = PDFName.of("Names");
+      const destsKey = PDFName.of("Dests");
+      const kidsKey = PDFName.of("Kids");
+      const names = pdf.catalog.lookup(namesKey);
+      const pending = names instanceof PDFDict ? [names.lookup(destsKey)] : [];
+      const visited = new Set();
+      const destinations = new Map();
+
+      while (pending.length) {
+        const node = pending.pop();
+        if (!(node instanceof PDFDict) || visited.has(node)) continue;
+        visited.add(node);
+        const entries = node.lookup(namesKey);
+        if (entries instanceof PDFArray) {
+          for (let index = 0; index + 1 < entries.size(); index += 2) {
+            const key = entries.lookup(index);
+            if (key instanceof PDFString || key instanceof PDFHexString) {
+              destinations.set(key.asBytes().join(","), entries.lookup(index + 1));
+            }
+          }
+        }
+        const children = node.lookup(kidsKey);
+        if (children instanceof PDFArray) {
+          for (let index = 0; index < children.size(); index++) pending.push(children.lookup(index));
+        }
+      }
+      return destinations;
+    }
+
+    async function copyPageRange(original, start, end) {
+      const { PDFArray, PDFDict, PDFHexString, PDFName, PDFNull, PDFNumber, PDFString } = PDFLib;
+      const [annotsKey, subtypeKey, actionKey, typeKey, destKey, actionDestKey, pageKey] =
+        ["Annots", "Subtype", "A", "S", "Dest", "D", "P"].map((key) => PDFName.of(key));
+      const linkType = PDFName.of("Link");
+      const goToType = PDFName.of("GoTo");
+      const originalPages = original.getPages();
+      const included = originalPages.slice(start - 1, end);
+      const outputIndexByRef = new Map(included.map((page, index) => [page.ref, index]));
+      const named = readNamedDestinations(original);
+      const legacyDests = original.catalog.lookup(PDFName.of("Dests"));
+
+      function resolveDestination(value) {
+        if (value instanceof PDFName) {
+          const legacy = legacyDests instanceof PDFDict ? legacyDests.lookup(value) : undefined;
+          value = legacy ?? named.get(value.asBytes().join(","));
+        } else if (value instanceof PDFString || value instanceof PDFHexString) {
+          value = named.get(value.asBytes().join(","));
+        }
+        return value instanceof PDFDict ? value.lookup(actionDestKey) : value;
+      }
+
+      // Copy link annotations without their old page references so copyPages cannot follow them.
+      const pendingLinks = included.map((page) => {
+        const annots = page.node.lookup(annotsKey);
+        const pending = [];
+        let prepared;
+        if (!(annots instanceof PDFArray)) return pending;
+
+        for (let index = 0; index < annots.size(); index++) {
+          const annotation = annots.lookup(index);
+          if (!(annotation instanceof PDFDict) || annotation.lookup(subtypeKey) !== linkType) continue;
+          const action = annotation.lookup(actionKey);
+          const usesAction = action instanceof PDFDict && action.lookup(typeKey) === goToType;
+          if (!usesAction && (action || !annotation.has(destKey))) continue;
+
+          const destination = resolveDestination(usesAction ? action.lookup(actionDestKey) : annotation.lookup(destKey));
+          const target = destination instanceof PDFArray && destination.size() >= 2 ? destination.get(0) : undefined;
+          const targetRef = target instanceof PDFNumber ? originalPages[target.asNumber()]?.ref : target;
+          const outputIndex = outputIndexByRef.get(targetRef);
+          const link = annotation.clone();
+          link.delete(pageKey);
+
+          if (outputIndex === undefined) {
+            link.delete(usesAction ? actionKey : destKey);
+          } else {
+            const rewritten = destination.clone();
+            rewritten.set(0, PDFNull);
+            if (usesAction) {
+              const newAction = action.clone();
+              newAction.set(actionDestKey, rewritten);
+              link.set(actionKey, newAction);
+            } else {
+              link.set(destKey, rewritten);
+            }
+            pending.push({ index, outputIndex, usesAction });
+          }
+
+          prepared ??= annots.clone();
+          prepared.set(index, original.context.register(link));
+        }
+        if (prepared) page.node.set(annotsKey, prepared);
+        return pending;
+      });
+
+      const pdf = await PDFLib.PDFDocument.create({ updateMetadata: false });
+      const indexes = included.map((_, index) => start - 1 + index);
+      const pages = await pdf.copyPages(original, indexes);
+      for (const [index, page] of pages.entries()) {
+        pdf.addPage(page);
+        if (!pendingLinks[index].length) continue;
+        const annots = page.node.lookup(annotsKey);
+        for (const link of pendingLinks[index]) {
+          const annotation = annots.lookup(link.index);
+          const destination = link.usesAction
+            ? annotation.lookup(actionKey).lookup(actionDestKey)
+            : annotation.lookup(destKey);
+          destination.set(0, pages[link.outputIndex].ref);
+          annotation.set(pageKey, page.ref);
+        }
+      }
+      return pdf;
+    }
+
     function setRangeInvalid(invalid) {
       for (const field of [ui["range-start"], ui["range-end"]]) {
         if (invalid) field.setAttribute("aria-invalid", "true");
@@ -505,13 +620,7 @@
       try {
         await new Promise((resolve) => setTimeout(resolve, 0));
         const original = await PDFLib.PDFDocument.load(source.bytes, { updateMetadata: false });
-        let pdf = original;
-        if (start !== 1 || end !== count) {
-          pdf = await PDFLib.PDFDocument.create({ updateMetadata: false });
-          const indexes = Array.from({ length: end - start + 1 }, (_, index) => start - 1 + index);
-          const pages = await pdf.copyPages(original, indexes);
-          for (const page of pages) pdf.addPage(page);
-        }
+        const pdf = start === 1 && end === count ? original : await copyPageRange(original, start, end);
 
         const ratio = Number(ui.width.value);
         const ruled = ui.style.value === "ruled";
