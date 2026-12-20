@@ -18,17 +18,17 @@
     }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden], .status:empty { display: none !important; }
-    body { margin: 0; }
+    body { min-height: 100vh; min-height: 100dvh; margin: 0; display: flex; flex-direction: column; }
     button, select, input { font: inherit; }
-    button, select, input[type="number"] {
+    button, select, input[type="number"], .home-link {
       min-height: 36px;
       border: 1px solid #aaa;
       border-radius: 4px;
       color: inherit;
       background: #fff;
     }
-    button { padding: 0.3rem 0.7rem; cursor: pointer; }
-    button:hover:enabled, select:hover:enabled { background: #f1f1f1; border-color: #171717; }
+    button, .home-link { padding: 0.3rem 0.7rem; cursor: pointer; }
+    button:hover:enabled, select:hover:enabled, .home-link:hover { background: #f1f1f1; border-color: #171717; }
     button:disabled { opacity: 0.5; cursor: default; }
     :focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
     button.primary { color: #fff; background: #171717; border-color: #171717; }
@@ -38,6 +38,8 @@
     .top .shell { min-height: 64px; display: flex; align-items: center; justify-content: flex-end; }
     .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
     main.shell { padding-block: 22px; }
+    .page-footer { margin-top: auto; padding-bottom: 24px; text-align: center; }
+    .home-link { display: inline-flex; align-items: center; text-decoration: none; }
     button.upload {
       display: grid; place-items: center; width: 100%; min-height: clamp(215px, 45vh, 350px);
       border: 1px dashed #777; background: #fff;
@@ -114,11 +116,11 @@
       <span class="upload-icon" aria-hidden="true"><i></i></span>
     </button>
     <section id="usage" class="usage" aria-label="ご利用にあたって">
-      <p>PDFを選ぶと、指定した各ページの右側に余白を加えたPDFを出力できます。ご利用にあたっては、以下の点をご確認ください。</p>
+      <p>PDFを選ぶと，右側に余白を加えたPDFを出力できます．ご利用にあたっては，以下の点をご確認ください．</p>
       <ul>
-        <li>選択したPDFはお使いのブラウザ内で処理されます。サーバーへの送信や保存は行いません。</li>
-        <li>このページの利用により生じた不利益について、作者は責任を負いません。</li>
-        <li>オフラインで使いたい場合は、お使いのAIにこのページのURLを添えて「このページを自分の端末でオフラインでも使えるように作り直して」と頼むこともできます。</li>
+        <li>選択したPDFはお使いのブラウザ内で処理されます．サーバーへの送信や保存は行いません．</li>
+        <li>このページの利用により生じた不利益について，作者は責任を負いません．</li>
+        <li>オフラインで使いたい場合は，お使いのAIにこのページのURLを添えて「このページを自分の端末でオフラインでも使えるように作り直して」と頼むこともできます．</li>
       </ul>
     </section>
     <div id="workspace" class="workspace" hidden>
@@ -150,12 +152,15 @@
           <span id="page-count" class="page-count"></span>
         </div>
         <div id="preview-scroll" class="scroller" role="region" tabindex="0" aria-label="プレビューのスクロール領域">
-          <p id="preview-range-hint" class="preview-hint" role="status" hidden>有効な出力範囲を指定すると、プレビューが表示されます。</p>
+          <p id="preview-range-hint" class="preview-hint" role="status" hidden>有効な出力範囲を指定すると，プレビューが表示されます．</p>
           <div id="pages" class="pages"></div>
         </div>
       </section>
     </div>
   </main>
+  <footer class="shell page-footer">
+    <a class="home-link" href="https://totomityann.github.io/">ホームに戻る</a>
+  </footer>
   <script>
 
     const byId = (id) => document.getElementById(id);
@@ -217,7 +222,7 @@
     async function openPdf(file) {
       if (!file || busy) return;
       if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
-        status("PDFファイルを選んでください。", true);
+        status("PDFファイルを選んでください．", true);
         return;
       }
 
@@ -256,8 +261,8 @@
         if (task) void task.destroy().catch(console.error);
         console.error(error);
         status(error.name === "PasswordException"
-          ? "保護されていないPDFを選んでください。"
-          : "PDFを読み込めませんでした。別のPDFでお試しください。", true);
+          ? "保護されていないPDFを選んでください．"
+          : "PDFを読み込めませんでした．別のPDFでお試しください．", true);
       } finally {
         busy = false;
         updateControls();
@@ -361,7 +366,7 @@
         if (activePages.get(spread) !== rendering) return;
         console.error(error);
         spread.dataset.error = "";
-        spread.textContent = "このページをプレビューできませんでした。";
+        spread.textContent = "このページをプレビューできませんでした．";
       } finally {
         rendering.task = null;
         page?.cleanup();
@@ -488,7 +493,7 @@
       const count = source.preview.numPages;
       if (!range) {
         setRangeInvalid(true);
-        status(`1〜${count}の整数で、開始ページから終了ページまでを指定してください。`, true);
+        status(`1〜${count}の整数で，開始ページから終了ページまでを指定してください．`, true);
         return;
       }
 
@@ -513,10 +518,10 @@
         for (const page of pdf.getPages()) extendPage(page, ratio, ruled);
         const bytes = await pdf.save({ updateFieldAppearances: false });
         download(bytes, source.name.replace(/\.pdf$/i, "") + "-ノート付き.pdf");
-        status("ノート付きPDFの保存を開始しました。");
+        status("ノート付きPDFの保存を開始しました．");
       } catch (error) {
         console.error(error);
-        status("PDFを書き出せませんでした。別のPDFでお試しください。", true);
+        status("PDFを書き出せませんでした．別のPDFでお試しください．", true);
       } finally {
         busy = false;
         updateControls();
@@ -566,7 +571,7 @@
       event.preventDefault();
       document.body.classList.remove("dragging");
       if (event.dataTransfer.files.length !== 1) {
-        status("PDFは1度に1ファイル選んでください。", true);
+        status("PDFは1度に1ファイル選んでください．", true);
         return;
       }
       void openPdf(event.dataTransfer.files[0]);
