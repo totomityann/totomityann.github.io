@@ -41,7 +41,9 @@
     .page-footer { margin-top: auto; padding-bottom: 24px; text-align: center; }
     .home-link { display: inline-flex; align-items: center; text-decoration: none; }
     button.upload {
-      display: grid; place-items: center; width: 100%; min-height: clamp(215px, 45vh, 350px);
+      display: grid; place-items: center; margin-inline: auto;
+      width: min(80%, calc(clamp(215px, 45vh, 350px) * 16 / 9 * 0.8));
+      aspect-ratio: 16 / 9;
       border: 1px dashed #777; background: #fff;
     }
     .upload-icon { position: relative; display: block; width: 38px; height: 38px; }
