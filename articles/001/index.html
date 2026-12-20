@@ -41,6 +41,30 @@
         #main > p + p {
             margin-top: 1.5em;
         }
+        .page-footer {
+            margin-top: 1.5em;
+            text-align: center;
+        }
+        .home-link {
+            display: inline-flex;
+            align-items: center;
+            min-height: 36px;
+            padding: 4.5px 10.5px;
+            border: 1px solid #aaa;
+            border-radius: 4px;
+            background: #fff;
+            color: #171717;
+            font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+            text-decoration: none;
+        }
+        .home-link:hover {
+            border-color: #171717;
+            background: #f1f1f1;
+        }
+        .home-link:focus-visible {
+            outline: 2px solid #171717;
+            outline-offset: 3px;
+        }
     </style>
 </head>
 <body>
@@ -87,7 +111,9 @@
         \]
         が成り立ちます．\( D \) は擬凸でしたから，右辺が消えることはまさに定理 4.2.2 の主張です．\( \square \)</p>
         <p>このように，完全性をいうところで一度，コホモロジーの消滅をいう部分でもう一度，合わせて二度美味しい \( L^2 \) existence theorem でした．</p>
-        <p><a href="../../">ホームに戻る</a></p>
+        <footer class="page-footer">
+            <a class="home-link" href="../../">ホームに戻る</a>
+        </footer>
     </main>
 </body>
 </html>
