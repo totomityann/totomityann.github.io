@@ -513,6 +513,112 @@
       return destinations;
     }
 
+    // Rebuild the outline in the new document instead of copying the old
+    // /Parent, /Prev, /Next or page references across PDF contexts.
+    function copyRangeOutlines(original, pdf, pages, resolveDestination, outputIndexForDestination) {
+      const { PDFArray, PDFDict, PDFHexString, PDFName, PDFNull, PDFNumber, PDFString } = PDFLib;
+      const key = (name) => PDFName.of(name);
+      const sourceRoot = original.catalog.lookup(key("Outlines"));
+      if (!(sourceRoot instanceof PDFDict)) return;
+
+      const { context } = pdf;
+      const visited = new Set([sourceRoot]);
+
+      function copyDestination(item) {
+        const action = item.lookup(key("A"));
+        if (action && (!(action instanceof PDFDict) || action.lookup(key("S")) !== key("GoTo"))) {
+          return undefined;
+        }
+        const destination = resolveDestination(action ? action.lookup(key("D")) : item.lookup(key("Dest")));
+        const outputIndex = outputIndexForDestination(destination);
+        if (outputIndex === undefined) return undefined;
+
+        // Explicit local destination: keep the view type, coordinates and zoom,
+        // but replace its page with the corresponding page of the extracted PDF.
+        const result = context.obj([pages[outputIndex].ref]);
+        for (let index = 1; index < destination.size(); index++) {
+          const operand = destination.lookup(index);
+          if (index === 1 ? !(operand instanceof PDFName)
+            : !(operand instanceof PDFNumber) && operand !== PDFNull) return undefined;
+          result.push(operand.clone());
+        }
+        return result;
+      }
+
+      function readChildren(parent) {
+        const children = [];
+        let item = parent.lookup(key("First"));
+        while (item instanceof PDFDict && !visited.has(item)) {
+          visited.add(item);
+          const descendants = readChildren(item);
+          const destination = copyDestination(item);
+          const title = item.lookup(key("Title"));
+
+          // Keep a necessary ancestor as a non-clickable heading if its
+          // own target was excluded but some of its descendants remain.
+          if ((destination || descendants.length) && (title instanceof PDFString || title instanceof PDFHexString)) {
+            const count = item.lookup(key("Count"));
+            children.push({
+              title, destination, children: descendants,
+              open: !(count instanceof PDFNumber) || count.asNumber() >= 0,
+              flags: item.lookup(key("F")), color: item.lookup(key("C")),
+            });
+          } else {
+            // A malformed item without a title must not hide valid descendants.
+            children.push(...descendants);
+          }
+          item = item.lookup(key("Next"));
+        }
+        return children;
+      }
+
+      // /Count counts visible descendants: a collapsed item's count is
+      // negative, and a closed child's descendants are not counted in its parent.
+      function writeChildren(parent, parentRef, children) {
+        const refs = children.map(() => context.nextRef());
+        let visible = 0;
+        for (const [index, child] of children.entries()) {
+          const item = context.obj({
+            Title: child.title.clone(),
+            Parent: parentRef,
+          });
+          context.assign(refs[index], item);
+          if (index > 0) item.set(key("Prev"), refs[index - 1]);
+          if (index + 1 < refs.length) item.set(key("Next"), refs[index + 1]);
+          if (child.destination) item.set(key("Dest"), child.destination);
+          if (child.flags instanceof PDFNumber) item.set(key("F"), child.flags.clone());
+          if (child.color instanceof PDFArray && child.color.size() === 3) {
+            const color = [0, 1, 2].map((i) => child.color.lookup(i));
+            if (color.every((channel) => channel instanceof PDFNumber)) {
+              item.set(key("C"), context.obj(color.map((channel) => channel.clone())));
+            }
+          }
+
+          let descendantCount = 0;
+          if (child.children.length) {
+            descendantCount = writeChildren(item, refs[index], child.children);
+            item.set(key("Count"), PDFNumber.of(child.open ? descendantCount : -descendantCount));
+          }
+          visible += 1 + (child.open ? descendantCount : 0);
+        }
+        if (refs.length) {
+          parent.set(key("First"), refs[0]);
+          parent.set(key("Last"), refs[refs.length - 1]);
+        }
+        return visible;
+      }
+
+      const children = readChildren(sourceRoot);
+      if (!children.length) return;
+      const root = context.obj({ Type: key("Outlines") });
+      const rootRef = context.register(root);
+      root.set(key("Count"), PDFNumber.of(writeChildren(root, rootRef, children)));
+      pdf.catalog.set(key("Outlines"), rootRef);
+      if (original.catalog.lookup(key("PageMode")) === key("UseOutlines")) {
+        pdf.catalog.set(key("PageMode"), key("UseOutlines"));
+      }
+    }
+
     async function copyPageRange(original, start, end) {
       const { PDFArray, PDFDict, PDFHexString, PDFName, PDFNull, PDFNumber, PDFString } = PDFLib;
       const [annotsKey, subtypeKey, actionKey, typeKey, destKey, actionDestKey, pageKey] =
@@ -535,6 +641,12 @@
         return value instanceof PDFDict ? value.lookup(actionDestKey) : value;
       }
 
+      function outputIndexForDestination(destination) {
+        const target = destination instanceof PDFArray && destination.size() >= 2 ? destination.get(0) : undefined;
+        const targetRef = target instanceof PDFNumber ? originalPages[target.asNumber()]?.ref : target;
+        return outputIndexByRef.get(targetRef);
+      }
+
       // Copy link annotations without their old page references so copyPages cannot follow them.
       const pendingLinks = included.map((page) => {
         const annots = page.node.lookup(annotsKey);
@@ -550,9 +662,7 @@
           if (!usesAction && (action || !annotation.has(destKey))) continue;
 
           const destination = resolveDestination(usesAction ? action.lookup(actionDestKey) : annotation.lookup(destKey));
-          const target = destination instanceof PDFArray && destination.size() >= 2 ? destination.get(0) : undefined;
-          const targetRef = target instanceof PDFNumber ? originalPages[target.asNumber()]?.ref : target;
-          const outputIndex = outputIndexByRef.get(targetRef);
+          const outputIndex = outputIndexForDestination(destination);
           const link = annotation.clone();
           link.delete(pageKey);
 
@@ -594,6 +704,7 @@
           annotation.set(pageKey, page.ref);
         }
       }
+      copyRangeOutlines(original, pdf, pages, resolveDestination, outputIndexForDestination);
       return pdf;
     }
 
